@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="sw"><head>
+<script>(function(s){s.dataset.zone='12542710',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script><meta charset="utf-8"><title>Termux Commands</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"><link rel="stylesheet" href="style.css"></head><body>
+<header class="top"><div class="ti">
+<div class="brand" id="logo" role="link" tabindex="0"><span class="mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="bt"><b>Termux Commands</b><small>Jifunze Cyber Security kwa Kiswahili</small></span></div>
+<label class="srch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Tafuta somo au kundi..." aria-label="Tafuta somo" autocomplete="off"></label>
+<div class="chips" id="chips" role="tablist"></div></div></header>
+<div class="w"><main id="app"></main></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="common.js"></script>
+<script src="lang.js"></script>
+<script src="appbanner.js"></script>
+<script>
+const app=document.getElementById('app');let posts=[],loaded=false,off=null;
+const favs=()=>{try{return JSON.parse(localStorage.getItem('fav')||'[]')}catch(e){return[]}};
+const setFav=a=>{try{localStorage.setItem('fav',JSON.stringify(a))}catch(e){}};
+const go=x=>{location.hash=x};
+const cats=()=>[...new Set(CATS.concat(posts.map(p=>p.cat)))];
+const IC={'Zote':'✦','Favorites':'♥','OSINT Tools':'🔍','Ethical Hacking':'🛡️','Cybersecurity':'🔒','Network Tools':'🌐','Termux Basics':'⌨️','Linux':'🐧'};
+function chip(label,key,on,ic){const e=h('span','chip'+(on?' on':''));e.setAttribute('role','tab');e.tabIndex=0;e.appendChild(h('span','ci',ic?(IC[ic]||ic):(IC[label]||'📁')));e.appendChild(h('span','cl',label));e.onclick=()=>go(key);e.onkeydown=ev=>{if(ev.key==='Enter')e.click()};return e}
+function chips(a){const c=document.getElementById('chips');c.replaceChildren();
+ c.appendChild(chip(tr('all'),'',!a,'Zote'));c.appendChild(chip(tr('fav').replace('❤ ',''),'fav',a==='fav','Favorites'));c.appendChild(chip(tr('about'),'about',a==='about','👤'));c.appendChild(chip(tr('services'),'services',a==='services','💼'));
+ cats().forEach(n=>c.appendChild(chip(n,'c-'+slug(n),a===slug(n))));
+ const on=c.querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
+function route(){if(off){off();off=null}const x=location.hash.slice(1);if(x==='about'||x==='services'){chips(x);return x==='about'?about():services()}const p=posts.find(q=>'p-'+q.id===x);
+ if(p){chips(slug(norm(p).cat));return detail(norm(p))}chips(x==='fav'?'fav':x.startsWith('c-')?x.slice(2):'');home(x)}
+function home(x){app.replaceChildren();const fv=x==='fav',cs=x.startsWith('c-')?x.slice(2):'';
+ const nm=fv?tr('fav'):cs?(cats().find(n=>slug(n)===cs)||cs):'';
+ const hero=h('div','hero');hero.appendChild(h('h1',null,nm||'Termux Commands'));hero.appendChild(h('p',null,tr('tagline')));
+ const q=document.getElementById('q');app.appendChild(hero);
+ app.appendChild(h('div','warn',tr('warn')));
+ const box=h('div');app.appendChild(box);
+ const draw=()=>{box.replaceChildren();if(!loaded){for(let i=0;i<3;i++)box.appendChild(h('div','card sk'));return}
+  const t=q.value.toLowerCase(),f=favs();
+  const l=posts.map(norm).filter(p=>(!cs||slug(p.cat)===cs)&&(!fv||f.includes(p.id))&&(!t||(p.title+' '+(p.short||'')).toLowerCase().includes(t)));
+  if(!l.length){box.appendChild(h('p','mu',fv?tr('noFav'):tr('none')));return}
+  l.forEach((p,i)=>{const c=h('div','card');c.style.animationDelay=Math.min(i,8)*70+'ms';c.appendChild(h('div','cat',p.cat));c.appendChild(h('h2',null,p.title));c.appendChild(thumb(p));c.appendChild(h('p',null,p.short||''));const b=h('button','go',tr('get'));b.onclick=()=>go('p-'+p.id);c.appendChild(b);box.appendChild(c)})};
+ q.oninput=draw;draw()}
+function detail(p){app.replaceChildren();document.getElementById('q').oninput=()=>go('');
+ const bc=h('div','bc');const a=h('a',null,tr('home'));a.onclick=()=>go('');const b2=h('a',null,p.cat);b2.onclick=()=>go('c-'+slug(p.cat));bc.append(a,' ▸ ',b2);app.appendChild(bc);
+ const ar=h('div','art');ar.appendChild(h('div','cat',p.cat));ar.appendChild(h('h1',null,p.title));
+ const fb=h('button','g',favs().includes(p.id)?tr('favOn'):tr('favOff'));fb.onclick=()=>{let f=favs();f=f.includes(p.id)?f.filter(i=>i!==p.id):f.concat(p.id);setFav(f);fb.textContent=f.includes(p.id)?tr('favOn'):tr('favOff');fb.classList.remove('pop');void fb.offsetWidth;fb.classList.add('pop')};ar.appendChild(fb);
+ const im=thumb(p);im.style.marginTop='12px';ar.appendChild(im);
+ if(p.desc){const d=h('p',null,p.desc);d.style.whiteSpace='pre-wrap';ar.appendChild(d)}
+ if(p.features.length){ar.appendChild(h('h3',null,tr('features')));const u=h('ul');p.features.forEach(f=>u.appendChild(h('li',null,f)));ar.appendChild(u)}
+ if(p.steps.length){ar.appendChild(h('h3',null,tr('install')));
+  p.steps.forEach(s=>{if(s.text)ar.appendChild(h('div','step',s.text));const c=h('div','code');c.appendChild(h('code',null,s.cmd));const b=h('button',null,tr('copy'));b.onclick=()=>copy(s.cmd,b);c.appendChild(b);ar.appendChild(c)})}
+ if(p.usage){ar.appendChild(h('h3',null,tr('usage')));const d=h('p',null,p.usage);d.style.whiteSpace='pre-wrap';ar.appendChild(d)}
+ if(/^https:\/\//.test(p.github||'')){const g=h('a','go','GitHub →');g.href=p.github;g.target='_blank';g.rel='noopener';g.style.cssText='display:inline-block;text-decoration:none;margin-top:14px';ar.appendChild(g)}
+ app.appendChild(ar);
+ const sh=h('div','art');sh.style.textAlign='center';sh.appendChild(h('div','cat',tr('share')));
+ const u=encodeURIComponent(location.href),t=encodeURIComponent(p.title);const row=h('div','sh');
+ [['WhatsApp','https://wa.me/?text='+t+'%20'+u,'#25a244'],['Facebook','https://www.facebook.com/sharer/sharer.php?u='+u,'#4a6ea9']].forEach(x=>{const a=h('a',null,x[0]);a.href=x[1];a.target='_blank';a.rel='noopener';a.style.background=x[2];row.appendChild(a)});
+ const ig=h('button',null,'Instagram');ig.style.background='linear-gradient(45deg,#f58529,#dd2a7b,#8134af)';ig.onclick=()=>{if(navigator.share){navigator.share({title:p.title,url:location.href}).catch(()=>{})}else{copy(location.href,ig);window.open('https://www.instagram.com/','_blank')}};row.appendChild(ig);
+ const cl=h('button',null,tr('copy')+' link');cl.style.background='var(--ac)';cl.onclick=()=>copy(location.href,cl);row.appendChild(cl);sh.appendChild(row);app.appendChild(sh);
+ const cm=h('div','art');cm.appendChild(h('h3',null,tr('comments')));cm.firstChild.style.marginTop='0';
+ const nm=Object.assign(h('input'),{placeholder:tr('name'),maxLength:40});const tx=Object.assign(h('textarea'),{placeholder:tr('comment'),maxLength:500});
+ const sb=h('button',null,tr('send'));const ls=h('div');cm.append(nm,tx,sb,ls);app.appendChild(cm);
+ sb.onclick=()=>{const n=nm.value.trim(),x=tx.value.trim();if(!n||!x)return;sb.disabled=true;db.ref('comments/'+p.id).push({name:n,text:x,ts:Date.now()}).then(()=>{tx.value=''}).finally(()=>{sb.disabled=false})};
+ const ref=db.ref('comments/'+p.id),fn=s=>{ls.replaceChildren();const l=list(s.val());if(!l.length)ls.appendChild(h('p','mu',tr('noCm')));l.forEach(c=>{const d=h('div','cm');d.appendChild(h('b',null,c.name));d.appendChild(h('small',null,new Date(c.ts).toLocaleDateString(L)));const t=h('div',null,c.text);t.style.whiteSpace='pre-wrap';d.appendChild(t);ls.appendChild(d)})};
+ ref.on('value',fn);off=()=>ref.off('value',fn);window.scrollTo(0,0)}
+function about(){app.replaceChildren();document.getElementById('q').oninput=()=>go('');const hero=h('div','hero');hero.appendChild(h('h1',null,tr('about')));app.appendChild(hero);
+ const c=h('div','art');const av=h('div','img');av.style.cssText='max-width:160px;aspect-ratio:1;border-radius:50%;margin:0 auto 14px;font-size:3rem';av.textContent='</>';c.appendChild(av);c.appendChild(h('p',null,tr('aboutP1')));c.appendChild(h('p',null,tr('aboutP2')));
+ const b=h('a','btn',tr('hire'));b.href='mailto:josvexatechnology@gmail.com';c.appendChild(b);app.appendChild(c);window.scrollTo(0,0)}
+function services(){app.replaceChildren();document.getElementById('q').oninput=()=>go('');const hero=h('div','hero');hero.appendChild(h('h1',null,tr('services')));hero.appendChild(h('p',null,tr('svcSub')));app.appendChild(hero);
+ [['🌐','s1'],['📱','s2'],['🎬','s3']].forEach((x,i)=>{const c=h('div','card');c.style.animationDelay=i*90+'ms';c.appendChild(h('div','ic',x[0]));c.appendChild(h('h2',null,tr(x[1]+'T')));c.appendChild(h('p',null,tr(x[1]+'D')));app.appendChild(c)});
+ const b=h('a','btn',tr('hire'));b.href='mailto:josvexatechnology@gmail.com';b.style.marginBottom='20px';app.appendChild(b);window.scrollTo(0,0)}
+const lsel=h('select','lang');lsel.setAttribute('aria-label','Language');[['sw','Kiswahili'],['en','English'],['ar','العربية'],['id','Indonesia'],['fr','Français']].forEach(x=>{const o=h('option',null,x[1]);o.value=x[0];lsel.appendChild(o)});
+const bd=document.getElementById('logo');bd.parentNode.insertBefore(lsel,bd.nextSibling);lsel.style.marginLeft='auto';
+function applyAll(){applyLang();lsel.value=L;const sm=document.querySelector('.bt small');if(sm)sm.textContent=SUB[L];document.getElementById('q').placeholder=tr('search').replace('🔍 ','')}
+lsel.onchange=()=>{L=lsel.value;try{localStorage.setItem('lang',L)}catch(e){}applyAll();route()};applyAll();
+const lg=document.getElementById('logo');lg.onclick=()=>{document.getElementById('q').value='';if(location.hash.slice(1)==='')route();else go('')};lg.onkeydown=ev=>{if(ev.key==='Enter')lg.click()};window.addEventListener('hashchange',route);chips('');route();
+db.ref('posts').on('value',s=>{posts=list(s.val());loaded=true;const x=location.hash;if(!x.startsWith('#p-')||!off)route()},()=>{loaded=true;route()});
+</script>
+<!-- DOWNLOAD APP BANNER (imeongezwa; haigusi matangazo) -->
+<style>
+@keyframes dlup{from{transform:translateY(160%)}to{transform:none}}
+@keyframes dlbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes dlpulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(250,204,21,.7)}50%{transform:scale(1.07);box-shadow:0 0 0 12px rgba(250,204,21,0)}}
+@keyframes dlfloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+@keyframes dlglow{0%,100%{box-shadow:0 0 0 2px #facc15,0 14px 40px rgba(162,28,175,.65)}50%{box-shadow:0 0 0 3px #22d3ee,0 18px 56px rgba(232,121,249,.95)}}
+#dlb{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;max-width:520px;margin:0 auto;border-radius:20px;padding:14px 14px 19px;color:#fff;display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#12032e,#4c1d95 50%,#a21caf);overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;transform:translateY(160%);opacity:0;transition:transform .6s cubic-bezier(.2,1.2,.3,1),opacity .35s;animation:dlglow 2s ease-in-out infinite}
+#dlb.dlon{transform:none;opacity:1}
+#dlb .dli{flex:none;width:54px;height:54px;border-radius:15px;background:linear-gradient(135deg,#4c1d95,#1e0a4a);border:2px solid #facc15;display:flex;align-items:center;justify-content:center;font:800 1.15rem ui-monospace,Menlo,monospace;color:#facc15;animation:dlfloat 1.7s ease-in-out infinite}
+#dlb .dlt{flex:1;min-width:0}
+#dlb .dlt b{display:block;font-size:1.05rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 0 12px rgba(232,121,249,.95)}
+#dlb .dlt small{display:block;opacity:.92;font-size:.78rem;line-height:1.35;margin-top:2px}
+#dlb a.dlg{flex:none;background:linear-gradient(135deg,#fde047,#f59e0b);color:#2e1065;font-weight:900;font-size:.9rem;letter-spacing:.04em;text-decoration:none;text-transform:uppercase;padding:11px 16px;border-radius:999px;animation:dlpulse 1.3s ease-in-out infinite}
+#dlb .dlx{position:absolute;top:3px;right:9px;color:#fff;opacity:.7;font-size:1rem;cursor:pointer;padding:2px 6px;line-height:1}
+#dlb .dlp{position:absolute;left:0;bottom:0;height:5px;width:100%;background:linear-gradient(90deg,#22d3ee,#e879f9,#facc15);transform-origin:left}
+#dlb.dlon .dlp{animation:dlbar 6s linear forwards}
+@media (prefers-reduced-motion:reduce){#dlb,#dlb *{animation:none!important}}
+</style>
+<script>
+(function(){
+ var ua=navigator.userAgent||'';
+ if(/; wv\)/.test(ua))return; /* usionyeshe ndani ya app ya Android */
+ var D={sw:'Pata app ya Termux Command: bure, haraka na rahisi.',en:'Get the Termux Command app: free, fast and easy.',ar:'احصل على تطبيق Termux Command: مجاني وسريع وسهل.',id:'Dapatkan aplikasi Termux Command: gratis, cepat, mudah.',fr:"Obtenez l'application Termux Command : gratuite, rapide, simple."};
+ var lg=(typeof L!=='undefined'&&D[L])?L:'sw';
+ var el=document.createElement('div');el.id='dlb';
+ el.innerHTML='<span class="dli">&gt;_</span><div class="dlt"><b>Download App Now</b><small></small></div><a class="dlg" target="_blank" rel="noopener" href="https://uploadapk.store/download.php?id=667">⬇ Download</a><span class="dlx" role="button" aria-label="Close">✕</span><div class="dlp"></div>';
+ el.querySelector('small').textContent=D[lg];
+ var gone=false;
+ function hide(){if(gone)return;gone=true;el.classList.remove('dlon');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},800)}
+ el.querySelector('.dlx').addEventListener('click',hide);
+ el.querySelector('a.dlg').addEventListener('click',function(){setTimeout(hide,400)});
+ function show(){document.body.appendChild(el);void el.offsetWidth;el.classList.add('dlon');setTimeout(hide,6000)}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(show,900)});else setTimeout(show,900);
+})();
+</script>
+</body></html>
